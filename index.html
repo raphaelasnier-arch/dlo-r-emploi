@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DLO Réemploi</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+  :root {
+    --acier: #1a2c3d; --acier-light: #2e4a62; --rouge: #c0392b; --rouge-light: #e74c3c;
+    --gris: #f4f5f7; --gris-mid: #dde1e7; --texte: #1a1a2e; --texte-light: #6b7280;
+    --A: #1a7a3a; --B: #d97706; --C: #c05621; --D: #991b1b;
+    --A-bg: #ecfdf5; --B-bg: #fffbeb; --C-bg: #fff7ed; --D-bg: #fef2f2;
+    --shadow: 0 2px 12px rgba(26,44,61,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--gris); color: var(--texte); min-height: 100vh; }
+  header { background: var(--acier); color: white; display: flex; align-items: stretch; border-bottom: 3px solid var(--rouge); }
+  .header-brand { padding: 16px 26px; display: flex; align-items: center; gap: 14px; }
+  .header-logo { width: 38px; height: 38px; background: var(--rouge); clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; flex-shrink: 0; }
+  .header-title { font-size: 16px; font-weight: 700; }
+  .header-sub { font-size: 10px; opacity: 0.6; margin-top: 1px; letter-spacing: 1px; text-transform: uppercase; }
+  .header-stats { margin-left: auto; display: flex; align-items: center; gap: 22px; padding: 0 26px; border-left: 1px solid rgba(255,255,255,0.12); }
+  .stat-pill { text-align: center; }
+  .stat-pill .val { font-size: 18px; font-weight: 800; }
+  .stat-pill .lbl { font-size: 9px; opacity: 0.5; text-transform: uppercase; letter-spacing: 0.6px; }
+  main { max-width: 1150px; margin: 0 auto; padding: 26px 20px; }
+  .view { display: none; } .view.active { display: block; }
+  .section-title { font-size: 19px; font-weight: 700; color: var(--acier); margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section-title::after { content: ''; flex: 1; height: 2px; background: var(--gris-mid); }
+  .back-link { font-size: 13px; color: var(--acier-light); cursor: pointer; font-weight: 600; margin-bottom: 12px; display: inline-flex; align-items: center; gap: 5px; }
+  .back-link:hover { text-decoration: underline; }
+
+  .affaires-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+  .affaire-card { background: white; border-radius: 12px; box-shadow: var(--shadow); padding: 18px; cursor: pointer; transition: transform 0.15s; border-left: 4px solid var(--acier); position: relative; }
+  .affaire-card:hover { transform: translateY(-2px); }
+  .affaire-card .nom { font-size: 15px; font-weight: 800; color: var(--acier); margin-bottom: 4px; }
+  .affaire-card .adresse { font-size: 11px; color: var(--texte-light); margin-bottom: 10px; }
+  .affaire-card .meta-row { display: flex; gap: 12px; padding-top: 10px; border-top: 1px solid var(--gris); }
+  .affaire-card .meta { text-align: center; flex: 1; }
+  .affaire-card .meta .v { font-size: 16px; font-weight: 800; color: var(--acier); }
+  .affaire-card .meta .l { font-size: 9px; color: var(--texte-light); text-transform: uppercase; }
+  .affaire-card .dist-badge { font-size: 10px; background: var(--gris); color: var(--texte-light); padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 8px; }
+  .new-affaire-card { background: white; border: 2px dashed var(--gris-mid); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; cursor: pointer; min-height: 140px; color: var(--texte-light); }
+  .new-affaire-card:hover { border-color: var(--acier-light); color: var(--acier); }
+  .new-affaire-card .plus { font-size: 28px; }
+
+  .form-card { background: white; border-radius: 12px; box-shadow: var(--shadow); padding: 26px 30px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid.full { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--texte-light); text-transform: uppercase; letter-spacing: 0.4px; }
+  .field input, .field select { border: 1.5px solid var(--gris-mid); border-radius: 7px; padding: 9px 12px; font-size: 14px; color: var(--texte); background: white; font-family: inherit; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--acier-light); }
+  .field-hint { font-size: 10px; color: var(--texte-light); margin-top: -2px; }
+  .step-heading { font-size: 14px; font-weight: 700; color: var(--acier); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--gris-mid); }
+
+  .geo-status { font-size: 12px; padding: 8px 12px; border-radius: 7px; margin-top: 4px; display: none; align-items: center; gap: 8px; }
+  .geo-status.show { display: flex; }
+  .geo-status.loading { background: #eff6ff; color: #1d4ed8; }
+  .geo-status.success { background: var(--A-bg); color: var(--A); }
+  .geo-status.error { background: var(--D-bg); color: var(--D); }
+  .spin { display: inline-block; width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .niveau-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+  .niveau-btn { border: 2px solid var(--gris-mid); border-radius: 8px; padding: 10px 6px; text-align: center; cursor: pointer; background: white; }
+  .niveau-btn .letter { font-size: 19px; font-weight: 800; }
+  .niveau-btn .desc { font-size: 9px; color: var(--texte-light); margin-top: 2px; }
+  .niveau-btn[data-n="A"] .letter { color: var(--A); } .niveau-btn[data-n="B"] .letter { color: var(--B); }
+  .niveau-btn[data-n="C"] .letter { color: var(--C); } .niveau-btn[data-n="D"] .letter { color: var(--D); }
+  .niveau-btn[data-n="A"].selected { background: var(--A-bg); border-color: var(--A); }
+  .niveau-btn[data-n="B"].selected { background: var(--B-bg); border-color: var(--B); }
+  .niveau-btn[data-n="C"].selected { background: var(--C-bg); border-color: var(--C); }
+  .niveau-btn[data-n="D"].selected { background: var(--D-bg); border-color: var(--D); }
+
+  .alerte-plomb { display: none; background: #fef2f2; border: 2px solid var(--rouge); border-radius: 8px; padding: 12px 14px; margin-top: 14px; font-size: 12px; color: var(--rouge); font-weight: 600; gap: 9px; align-items: flex-start; }
+  .alerte-plomb.show { display: flex; }
+  .alerte-plomb .icon { font-size: 18px; flex-shrink: 0; }
+
+  .form-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--gris-mid); }
+  .btn { padding: 9px 20px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; font-family: inherit; }
+  .btn-primary { background: var(--acier); color: white; } .btn-primary:hover { background: var(--acier-light); }
+  .btn-secondary { background: var(--gris); color: var(--texte); border: 1.5px solid var(--gris-mid); } .btn-secondary:hover { background: var(--gris-mid); }
+  .btn-success { background: var(--A); color: white; } .btn-success:hover { background: #156830; }
+  .btn-sm { padding: 5px 12px; font-size: 11px; }
+  .btn-icon { background: none; border: none; cursor: pointer; font-size: 14px; padding: 4px 8px; border-radius: 6px; color: var(--texte-light); }
+  .btn-icon:hover { background: var(--gris); color: var(--acier); }
+
+  .affaire-header { background: white; border-radius: 12px; box-shadow: var(--shadow); padding: 18px 24px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; }
+  .affaire-header .nom-big { font-size: 20px; font-weight: 800; color: var(--acier); display: flex; align-items: center; gap: 8px; }
+  .affaire-header .adresse-big { font-size: 12px; color: var(--texte-light); margin-top: 3px; }
+  .affaire-header .badges { display: flex; gap: 7px; margin-top: 9px; flex-wrap: wrap; }
+  .info-badge { font-size: 10px; background: var(--gris); color: var(--texte); padding: 3px 9px; border-radius: 6px; font-weight: 600; }
+  .info-badge.dist { background: #eff6ff; color: #1d4ed8; }
+  .info-badge.plomb { background: var(--D-bg); color: var(--D); }
+  .info-badge.niveau-A { background: var(--A-bg); color: var(--A); }
+  .header-actions { display: flex; gap: 8px; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .subtabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 2px solid var(--gris-mid); }
+  .subtab-btn { background: none; border: none; padding: 10px 18px; font-size: 13px; font-weight: 700; color: var(--texte-light); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.15s; }
+  .subtab-btn:hover { color: var(--acier); }
+  .subtab-btn.active { color: var(--acier); border-bottom-color: var(--rouge); }
+  .subtab-content { display: none; }
+  .subtab-content.active { display: block; }
+
+  .export-card { background: linear-gradient(135deg, var(--acier), var(--acier-light)); border-radius: 16px; padding: 32px; display: flex; align-items: center; gap: 24px; box-shadow: 0 8px 24px rgba(26,44,61,0.25); }
+  .export-card-icon { font-size: 48px; flex-shrink: 0; background: rgba(255,255,255,0.12); width: 80px; height: 80px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+  .export-card-body { flex: 1; color: white; }
+  .export-card-title { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
+  .export-card-desc { font-size: 13px; opacity: 0.85; line-height: 1.5; max-width: 480px; }
+  .export-card-tags { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .export-tag { font-size: 11px; background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+  .btn-export { background: var(--rouge); color: white; padding: 14px 26px; border-radius: 10px; font-size: 14px; font-weight: 700; border: none; cursor: pointer; white-space: nowrap; transition: all 0.15s; box-shadow: 0 4px 12px rgba(192,57,43,0.4); }
+  .btn-export:hover { background: var(--rouge-light); transform: translateY(-1px); }
+
+  .export-preview { display: flex; gap: 14px; margin-top: 20px; }
+  .export-preview-tab { flex: 1; background: white; border: 1.5px dashed var(--gris-mid); border-radius: 12px; padding: 18px; text-align: center; font-size: 13px; font-weight: 700; color: var(--texte-light); }
+  .kpi-mini { background: white; border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow); border-left: 3px solid var(--gris-mid); }
+  .kpi-mini.k-co2 { border-left-color: #16a34a; }
+  .kpi-mini .v { font-size: 20px; font-weight: 800; color: var(--acier); }
+  .kpi-mini .l { font-size: 9px; color: var(--texte-light); text-transform: uppercase; letter-spacing: 0.3px; margin-top: 2px; }
+
+  /* ── SAISIE RAPIDE PROFIL ── */
+  .quick-add { background: white; border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 18px; overflow: hidden; }
+  .quick-add-header { padding: 14px 20px; background: var(--acier); color: white; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .quick-add-body { padding: 20px; }
+
+  .picker-stage { display: none; }
+  .picker-stage.active { display: block; }
+  .picker-label { font-size: 11px; font-weight: 700; color: var(--texte-light); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+  .picker-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .picker-btn { border: 1.5px solid var(--gris-mid); border-radius: 8px; padding: 12px 6px; text-align: center; cursor: pointer; background: white; font-weight: 700; font-size: 14px; color: var(--acier); transition: all 0.12s; }
+  .picker-btn:hover { border-color: var(--acier-light); background: #f8fafc; }
+  .picker-btn.tiny { font-size: 12px; padding: 9px 4px; }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 13px; }
+  .breadcrumb .crumb { color: var(--texte-light); cursor: pointer; }
+  .breadcrumb .crumb.active { color: var(--acier); font-weight: 700; cursor: default; }
+  .breadcrumb .sep { color: var(--gris-mid); }
+
+  .barre-form-final { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
+  .barre-form-final .field input { padding: 8px 10px; }
+  .masse-preview { background: var(--gris); border-radius: 7px; padding: 8px 10px; font-size: 12px; color: var(--texte-light); text-align: center; }
+  .masse-preview strong { color: var(--acier); font-size: 14px; }
+
+  .table-wrap { overflow-x: auto; border-radius: 10px; box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; background: white; font-size: 13px; }
+  thead tr { background: var(--acier); color: white; }
+  thead th { padding: 10px 13px; text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--gris); }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 9px 13px; vertical-align: middle; }
+  tfoot td { padding: 11px 13px; background: var(--gris); font-weight: 800; border-top: 2px solid var(--acier); }
+  .id-cell { font-family: 'Courier New', monospace; font-weight: 700; font-size: 12px; color: var(--acier); }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--texte-light); }
+  .empty-state .icon { font-size: 38px; margin-bottom: 8px; }
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+
+  .ges-box { background: linear-gradient(135deg, #ecfdf5, #f0fdf4); border: 1.5px solid #86efac; border-radius: 12px; padding: 18px 22px; margin-bottom: 18px; }
+  .ges-box h3 { font-size: 12px; color: #166534; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 12px; font-weight: 700; }
+  .ges-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .ges-item .v { font-size: 21px; font-weight: 800; color: #166534; }
+  .ges-item .l { font-size: 10px; color: #166534; opacity: 0.75; margin-top: 2px; }
+  .ges-detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid #bbf7d0; font-size: 11px; color: #166534; line-height: 1.6; }
+  .ges-method-link { font-size: 11px; color: #166534; text-decoration: underline; cursor: pointer; opacity: 0.85; }
+
+  .ges-box-n2 { background: linear-gradient(135deg, #fff7ed, #fffbeb); border: 1.5px dashed #f59e0b; }
+  .ges-box-n2 h3 { color: #92400e; }
+  .ges-box-n2 .ges-item .v { color: #92400e; }
+  .ges-box-n2 .ges-item .l { color: #92400e; opacity: 0.75; }
+  .ges-box-n2 .ges-detail { color: #92400e; border-top-color: #fde68a; }
+  .ges-tag-estim { font-size: 10px; background: #f59e0b; color: white; padding: 3px 9px; border-radius: 12px; font-weight: 700; float: right; letter-spacing: 0.3px; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(26,44,61,0.5); z-index: 999; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal-box { background: white; border-radius: 14px; padding: 28px 32px; max-width: 480px; width: 90%; max-height: 80vh; overflow-y: auto; }
+  .modal-box h3 { font-size: 16px; color: var(--acier); margin-bottom: 16px; }
+  .modal-box p { font-size: 13px; color: var(--texte-light); line-height: 1.7; margin-bottom: 10px; }
+  .modal-box code { background: var(--gris); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  .modal-close { text-align: right; margin-top: 16px; }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--acier); color: white; padding: 13px 18px; border-radius: 9px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 20px rgba(0,0,0,0.25); transform: translateY(80px); opacity: 0; transition: all 0.3s; z-index: 1000; border-left: 4px solid var(--rouge); }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 700px) {
+    .form-grid, .ges-grid, .kpi-row, .picker-grid { grid-template-columns: 1fr 1fr; }
+    .header-stats { display: none; }
+    .barre-form-final { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <div class="header-logo">DL</div>
+    <div><div class="header-title">DLO Réemploi</div><div class="header-sub">Gestion des affaires</div></div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill"><div class="val" id="stat-affaires">0</div><div class="lbl">Affaires</div></div>
+    <div class="stat-pill"><div class="val" id="stat-total">0</div><div class="lbl">Profils</div></div>
+    <div class="stat-pill"><div class="val" id="stat-co2">0</div><div class="lbl">t CO₂</div></div>
+  </div>
+</header>
+
+<main>
+
+<div id="view-affaires" class="view active">
+  <div class="section-title">Mes affaires</div>
+  <div class="affaires-grid" id="affaires-grid"></div>
+</div>
+
+<div id="view-affaire-form" class="view">
+  <span class="back-link" onclick="showView('affaires')">← Retour aux affaires</span>
+  <div class="section-title" id="affaire-form-title">Créer une affaire</div>
+  <div class="form-card">
+    <div class="step-heading">Informations générales</div>
+    <div class="form-grid full">
+      <div class="field"><label>Nom de l'affaire *</label><input type="text" id="aff-nom" placeholder="ex. IMS PELLEGRIN"></div>
+    </div>
+    <div class="form-grid full" style="margin-top:14px">
+      <div class="field">
+        <label>Adresse du chantier *</label>
+        <input type="text" id="aff-adresse" placeholder="ex. 12 rue des Tanneries, 33800 Bordeaux" onblur="geocodeAdresse()">
+        <div class="field-hint">La distance jusqu'à l'atelier de Castillon-la-Bataille sera calculée automatiquement.</div>
+        <div class="geo-status" id="geo-status"></div>
+      </div>
+    </div>
+    <div class="form-grid" style="margin-top:14px">
+      <div class="field">
+        <label>Revêtement / traitement de surface *</label>
+        <select id="aff-traitement" onchange="checkPlombAffaire()">
+          <option value="">— Choisir —</option>
+          <option value="minium">🔴 Plomb (minium, peinture ancienne)</option>
+          <option value="galva">Galvanisation à chaud</option>
+          <option value="peinture">Peinture (époxy / glycéro récente)</option>
+          <option value="thermolaque">Thermolaqué</option>
+          <option value="brut">Acier brut / non traité</option>
+          <option value="mixte">Mixte / plusieurs traitements</option>
+          <option value="inconnu">Inconnu — à diagnostiquer</option>
+        </select>
+      </div>
+      <div class="field"><label>Date de dépose</label><input type="date" id="aff-date"></div>
+    </div>
+    <div class="alerte-plomb" id="aff-alerte-plomb">
+      <span class="icon">⚠️</span>
+      <div><strong>PROCÉDURE PLOMB OBLIGATOIRE POUR CETTE AFFAIRE</strong><br>Diagnostic XRF ou prélèvement labo COFRAC avant intervention. EPI niveau P3, confinement si nécessaire, déchets classés dangereux (BSDD).</div>
+    </div>
+    <div class="form-grid full" style="margin-top:18px">
+      <div class="field">
+        <label>Niveau de réemployabilité de l'affaire *</label>
+        <div class="niveau-grid">
+          <div class="niveau-btn" data-n="A" onclick="selectNiveauAffaire('A')"><div class="letter">A</div><div class="desc">Potentiel élevé</div></div>
+          <div class="niveau-btn" data-n="B" onclick="selectNiveauAffaire('B')"><div class="letter">B</div><div class="desc">Conditionnel</div></div>
+          <div class="niveau-btn" data-n="C" onclick="selectNiveauAffaire('C')"><div class="letter">C</div><div class="desc">Potentiel faible</div></div>
+          <div class="niveau-btn" data-n="D" onclick="selectNiveauAffaire('D')"><div class="letter">D</div><div class="desc">Recyclage</div></div>
+        </div>
+        <div class="field-hint" style="margin-top:8px">S'applique par défaut à toutes les barres de cette affaire. Modifiable barre par barre si besoin.</div>
+      </div>
+    </div>
+    <div class="form-nav">
+      <div></div>
+      <button class="btn btn-primary" id="aff-save-btn" onclick="saveAffaire()">Créer l'affaire →</button>
+    </div>
+  </div>
+</div>
+
+<div id="view-detail-affaire" class="view">
+  <span class="back-link" onclick="showView('affaires')">← Retour aux affaires</span>
+  <div class="affaire-header">
+    <div>
+      <div class="nom-big" id="detail-nom"></div>
+      <div class="adresse-big" id="detail-adresse"></div>
+      <div class="badges" id="detail-badges"></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary btn-sm" onclick="editAffaire()">✎ Modifier l'affaire</button>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-mini"><div class="v" id="d-kpi-barres">0</div><div class="l">Barres déposées</div></div>
+    <div class="kpi-mini"><div class="v" id="d-kpi-masse">0</div><div class="l">Masse totale (kg)</div></div>
+    <div class="kpi-mini"><div class="v" id="d-kpi-long">0</div><div class="l">Longueur totale (m)</div></div>
+    <div class="kpi-mini k-co2"><div class="v" id="d-kpi-co2">0</div><div class="l">t CO₂ évitées</div></div>
+  </div>
+
+  <div class="subtabs">
+    <button class="subtab-btn active" id="subtab-inventaire" onclick="showSubtab('inventaire')">📋 Inventaire</button>
+    <button class="subtab-btn" id="subtab-carbone" onclick="showSubtab('carbone')">📊 Bilan carbone</button>
+    <button class="subtab-btn" id="subtab-export" onclick="showSubtab('export')">⬇ Export</button>
+  </div>
+
+  <!-- ═══════ SOUS-ONGLET INVENTAIRE ═══════ -->
+  <div class="subtab-content active" id="subtab-content-inventaire">
+
+    <!-- SAISIE RAPIDE -->
+    <div class="quick-add">
+      <div class="quick-add-header">
+        <span>➕ Ajouter une barre</span>
+        <button class="btn-icon" onclick="resetPicker()" title="Recommencer">↺</button>
+      </div>
+      <div class="quick-add-body">
+
+        <div class="breadcrumb" id="picker-breadcrumb">
+          <span class="crumb active" id="crumb-famille">1. Famille</span>
+          <span class="sep">›</span>
+          <span class="crumb" id="crumb-taille">2. Taille</span>
+          <span class="sep">›</span>
+          <span class="crumb" id="crumb-final">3. Quantité & longueur</span>
+        </div>
+
+        <!-- STAGE 1 : FAMILLE -->
+        <div class="picker-stage active" id="stage-famille">
+          <div class="picker-label">Choisir la famille de profil</div>
+          <div class="picker-grid" id="famille-grid"></div>
+        </div>
+
+        <!-- STAGE 2 : TAILLE (panneau roulant) -->
+        <div class="picker-stage" id="stage-taille">
+          <div class="picker-label" id="taille-label">Choisir la taille</div>
+          <div class="picker-grid" id="taille-grid"></div>
+        </div>
+
+        <!-- STAGE 2bis : SAISIE LIBRE (famille "Autre") -->
+        <div class="picker-stage" id="stage-autre">
+          <div class="picker-label">Profil personnalisé</div>
+          <div class="form-grid">
+            <div class="field"><label>Désignation *</label><input type="text" id="autre-section" placeholder="ex. Plat 80×8, fer spécial…"></div>
+            <div class="field"><label>Poids au mètre linéaire (kg/m) *</label><input type="number" id="autre-masselin" step="0.01" min="0" placeholder="ex. 9.6"></div>
+          </div>
+          <div class="form-nav"><div></div><button class="btn btn-primary btn-sm" onclick="validateAutre()">Continuer →</button></div>
+        </div>
+
+        <!-- STAGE 3 : QUANTITÉ + LONGUEUR -->
+        <div class="picker-stage" id="stage-final">
+          <div class="picker-label" id="final-label"></div>
+          <div class="barre-form-final">
+            <div class="field"><label>Désignation</label><input type="text" id="qf-section" readonly style="background:var(--gris);font-weight:700"></div>
+            <div class="field"><label>Quantité *</label><input type="number" id="qf-qte" min="1" value="1" oninput="updateMassePreview()"></div>
+            <div class="field"><label>Longueur unit. (m) *</label><input type="number" id="qf-longueur" step="0.01" min="0" placeholder="ex. 6.20" oninput="updateMassePreview()"></div>
+            <div class="masse-preview" id="masse-preview">Masse estimée<br><strong>—</strong></div>
+            <button class="btn btn-success" onclick="saveBarreQuick()">✓ Ajouter</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID barre</th><th>Profil</th><th>Longueur (m)</th><th>Masse (kg)</th><th>Actions</th></tr></thead>
+        <tbody id="barres-table-body"></tbody>
+        <tfoot id="barres-table-foot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════ SOUS-ONGLET BILAN CARBONE ═══════ -->
+  <div class="subtab-content" id="subtab-content-carbone">
+    <div class="ges-box" id="ges-box" style="display:none">
+      <h3>📊 Bilan carbone — Niveau 1 (masse + transport) <span class="ges-method-link" onclick="showGesModal()" style="float:right">Comment ça marche ?</span></h3>
+      <div class="ges-grid">
+        <div class="ges-item"><div class="v" id="ges-masse">0 t</div><div class="l">Masse réemployée</div></div>
+        <div class="ges-item"><div class="v" id="ges-camions">0</div><div class="l">Semi-remorques nécessaires</div></div>
+        <div class="ges-item"><div class="v" id="ges-evitees">0 kg</div><div class="l">Émissions évitées</div></div>
+        <div class="ges-item"><div class="v" id="ges-induites">0 kg</div><div class="l">Émissions induites (transport)</div></div>
+      </div>
+      <div class="ges-grid" style="margin-top:12px">
+        <div class="ges-item"><div class="v" id="ges-net">0 kg</div><div class="l">Gain GES net</div></div>
+        <div class="ges-item" style="grid-column: span 3"></div>
+      </div>
+      <div class="ges-detail" id="ges-detail"></div>
+    </div>
+
+    <div class="ges-box ges-box-n2" id="ges-box-n2" style="display:none">
+      <h3>🚧 Bilan carbone — Niveau 2 (+ dépose, estimation) <span class="ges-tag-estim">HYPOTHÈSES À AFFINER</span></h3>
+      <div class="ges-grid">
+        <div class="ges-item"><div class="v" id="ges2-duree">0 h</div><div class="l">Durée de dépose estimée</div></div>
+        <div class="ges-item"><div class="v" id="ges2-conso">0 L</div><div class="l">GNR consommé (estimé)</div></div>
+        <div class="ges-item"><div class="v" id="ges2-depose">0 kg</div><div class="l">Émissions dépose (estimées)</div></div>
+        <div class="ges-item"><div class="v" id="ges2-net">0 kg</div><div class="l">Gain GES net (Niv. 1 + 2)</div></div>
+      </div>
+      <div class="ges-detail" id="ges2-detail"></div>
+    </div>
+
+    <div class="empty-state" id="ges-empty" style="display:none">
+      <div class="icon">📊</div>
+      <p>Ajoutez des barres dans l'inventaire pour voir apparaître le bilan carbone de l'affaire.</p>
+    </div>
+  </div>
+
+  <!-- ═══════ SOUS-ONGLET EXPORT ═══════ -->
+  <div class="subtab-content" id="subtab-content-export">
+    <div class="export-card">
+      <div class="export-card-icon">📦</div>
+      <div class="export-card-body">
+        <div class="export-card-title">Export complet de l'affaire</div>
+        <div class="export-card-desc">Génère un classeur Excel avec la fiche affaire, le détail des barres déposées et le détail du bilan carbone (émissions évitées, transport, gain net).</div>
+        <div class="export-card-tags" id="export-tags"></div>
+      </div>
+      <button class="btn btn-export" onclick="exportAffaireExcel()">⬇ Télécharger le fichier Excel</button>
+    </div>
+
+    <div class="export-preview">
+      <div class="export-preview-tab">📋 Fiche affaire</div>
+      <div class="export-preview-tab">🔩 Détail des barres</div>
+      <div class="export-preview-tab">🌍 Émissions CO₂</div>
+    </div>
+  </div>
+
+</div>
+
+</main>
+
+<div class="modal-overlay" id="ges-modal">
+  <div class="modal-box">
+    <h3>Comment est calculé le gain CO₂ ?</h3>
+    <p><strong>1. Émissions évitées</strong> — On part de la masse totale d'acier réemployé (en kg) et on la multiplie par <code>1,72</code>, le facteur d'émission moyen de l'acier neuf laminé à chaud (source : Base Carbone® ADEME). C'est le CO₂ qu'on aurait émis en achetant cet acier neuf.</p>
+    <p><strong>2. Nombre de semi-remorques nécessaires</strong> — On divise la masse totale par <code>20 000 kg</code>, la charge moyenne retenue pour un semi-remorque chargé de charpente métallique, puis on arrondit au camion supérieur. Exemple : 50 t de profils → 3 semi-remorques (2 pleins à 20 t + 1 à 10 t).</p>
+    <p><strong>3. Émissions induites par le transport</strong> — On calcule : masse totale (en tonnes) × distance jusqu'à Castillon (en km) × <code>0,12</code> kg CO₂ par tonne.km (facteur ADEME transport routier de marchandises). La distance est calculée automatiquement à partir de l'adresse du chantier via géolocalisation et itinéraire routier réel.</p>
+    <p><strong>4. Émissions induites par la requalification</strong> — Un forfait simple de 2 kg CO₂ par barre, qui représente le temps de contrôle et de manipulation.</p>
+    <p><strong>5. Gain net</strong> = Émissions évitées − Transport. Dans la quasi-totalité des cas, le transport représente moins de 1 % des émissions évitées : le réemploi reste donc très largement gagnant. Ce calcul correspond à un <strong>premier niveau d'estimation</strong> ; il ne comptabilise pas encore les émissions de la dépose elle-même (engins, consommables), qui feront l'objet d'un niveau de calcul plus poussé.</p>
+    <div class="modal-close"><button class="btn btn-primary btn-sm" onclick="closeGesModal()">Fermer</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// TABLE DES PROFILS — familles, tailles, masses linéiques (kg/m)
+// ══════════════════════════════════════════
+const PROFILS = {
+  "IPE": { masses: {80:6.0,100:8.1,120:10.4,140:12.9,160:15.8,180:18.8,200:22.4,220:26.2,240:30.7,270:36.1,300:42.2,330:49.1,360:57.1,400:66.3,450:77.6,500:90.7,550:106.0,600:122.0} },
+  "HEA": { masses: {100:16.7,120:19.9,140:24.7,160:30.4,180:35.5,200:42.3,220:50.5,240:60.3,260:68.2,280:76.4,300:88.3,320:97.6,340:105.0,360:112.0,400:125.0,450:140.0,500:155.0,550:166.0,600:178.0,650:190.0,700:204.0,800:224.0,900:252.0,1000:272.0} },
+  "HEB": { masses: {100:20.4,120:26.7,140:33.7,160:42.6,180:51.2,200:61.3,220:71.5,240:83.0,260:93.0,280:103.0,300:117.0,320:127.0,340:134.0,360:142.0,400:155.0,450:171.0,500:187.0,550:199.0,600:212.0,650:225.0,700:241.0,800:262.0,900:291.0,1000:314.0} },
+  "UPN": { masses: {80:8.64,100:10.6,120:13.4,140:16.0,160:18.8,180:22.0,200:25.3,220:29.4,240:33.2,260:37.9,280:41.8,300:46.2,320:59.5,350:60.6,380:62.6,400:71.8} },
+  "UAP": { masses: {80:8.38,100:10.5,130:13.7,150:17.9,175:21.2,200:25.1,220:28.5,250:34.4,300:46.0} },
+  "UPE": { masses: {80:7.9,100:9.82,120:12.1,140:14.5,160:17.0,180:19.7,200:22.8,220:26.6,240:30.2,270:35.2,300:44.4,330:53.2,360:61.2,400:72.2} },
+  "Cornière": { custom: true, sizes: ["C20", "C25", "C30", "C40", "C45", "C50", "C60", "C70", "C80", "C90", "C100", "C120", "C150", "C180", "C90/70", "C100/75", "C120/80/10", "C150/90/11"], masses: {"C20":0.88,"C25":1.12,"C30":1.36,"C40":2.4,"C45":3.04,"C50":3.75,"C60":5.4,"C70":7.35,"C80":9.6,"C90":12.15,"C100":15.1,"C120":21.6,"C150":33.8,"C180":48.6,"C90/70":9.6,"C100/75":11.79,"C120/80/10":15.0,"C150/90/11":19.9} },
+  "Tube rond": { custom: true, sizes: ["TRON21.3/2", "TRON21.3/2.3", "TRON26.9/2", "TRON26.9/2.3", "TRON26.9/3.2", "TRON33.7/2.6", "TRON33.7/3.2", "TRON33.7/4", "TRON42.4/2.6", "TRON42.4/2.9", "TRON42.4/3.6", "TRON42.4/4", "TRON48.3/2.9", "TRON48.3/3.2", "TRON48.3/5", "TRON60.3/2.9", "TRON60.3/3.2", "TRON60.3/4", "TRON60.3/5", "TRON76.1/2.9", "TRON76.1/3.2", "TRON76.1/3.6", "TRON76.1/4", "TRON76.1/5", "TRON88.9/3", "TRON88.9/4", "TRON88.9/5.4", "TRON101.6/3", "TRON101.6/3.6", "TRON101.6/5", "TRON101.6/6.3", "TRON114.3/3", "TRON114.3/5", "TRON114.3/6.3", "TRON139.7/4", "TRON139.7/5", "TRON139.7/6.3", "TRON168.3/3.2", "TRON168.3/4", "TRON193.7/3.2", "TRON193.7/5.6", "TRON219.1/4", "TRON219.1/4.5", "TRON219.1/8", "TRON219.1/6.3", "TRON219.1/16", "TRON273/4", "TRON273/6.3", "TRON323.9/5", "TRON355.6", "TRON355.6/6", "TRON406.4/5", "TRON406.4/6.3", "TRON508/6.3", "TRON508/16", "TRON762/8", "TRON813/7.1"], masses: {"TRON21.3/2":0.95,"TRON21.3/2.3":1.08,"TRON26.9/2":1.23,"TRON26.9/2.3":1.4,"TRON26.9/3.2":1.87,"TRON33.7/2.6":1.99,"TRON33.7/3.2":2.41,"TRON33.7/4":2.93,"TRON42.4/2.6":2.55,"TRON42.4/2.9":2.83,"TRON42.4/3.6":3.09,"TRON42.4/4":3.79,"TRON48.3/2.9":3.25,"TRON48.3/3.2":3.56,"TRON48.3/5":5.34,"TRON60.3/2.9":4.11,"TRON60.3/3.2":4.51,"TRON60.3/4":5.55,"TRON60.3/5":6.82,"TRON76.1/2.9":5.24,"TRON76.1/3.2":5.75,"TRON76.1/3.6":6.44,"TRON76.1/4":7.11,"TRON76.1/5":8.77,"TRON88.9/3":6.355,"TRON88.9/4":8.38,"TRON88.9/5.4":11.1,"TRON101.6/3":7.3,"TRON101.6/3.6":8.7,"TRON101.6/5":11.9,"TRON101.6/6.3":14.8,"TRON114.3/3":8.23,"TRON114.3/5":13.5,"TRON114.3/6.3":16.8,"TRON139.7/4":13.4,"TRON139.7/5":16.6,"TRON139.7/6.3":20.7,"TRON168.3/3.2":15.03,"TRON168.3/4":16.21,"TRON193.7/3.2":15.03,"TRON193.7/5.6":23.27,"TRON219.1/4":21.22,"TRON219.1/4.5":23.81,"TRON219.1/8":41.65,"TRON219.1/6.3":33.06,"TRON219.1/16":33.06,"TRON273/4":26.54,"TRON273/6.3":41.44,"TRON323.9/5":39.32,"TRON355.6":44.2,"TRON355.6/6":51.36,"TRON406.4/5":50.5,"TRON406.4/6.3":62.2,"TRON508/6.3":77.9,"TRON508/16":194.0,"TRON762/8":148.75,"TRON813/7.1":141.1} },
+  "Tube carré": { custom: true, sizes: ["TC22/2.3", "TC25/2", "TC28/2.5", "TC28/4", "TC30/2", "TC30/3", "TC35/2", "TC35/3", "TC35/4", "TC40/2", "TC40/3", "TC40/4", "TC45/2", "TC45/3", "TC45/4", "TC50/2", "TC50/3", "TC50/4", "TC50/5", "TC55/3.2", "TC55/5", "TC60/2", "TC60/3", "TC60/4", "TC60/5", "TC70/3", "TC70/4", "TC70/5", "TC80/3", "TC80/3.6", "TC80/4", "TC80/5", "TC80/6.3", "TC90/3", "TC90/4", "TC90/5", "TC90/6.3", "TC90/7.1", "TC90/8", "TC100/3", "TC100/4", "TC100/5", "TC100/6.3", "TC100/7.1", "TC100/8", "TC120/3", "TC120/4", "TC120/5", "TC120/6.3", "TC120/7.1", "TC120/8", "TC135/3.2", "TC135/4", "TC135/5", "TC135/7.1", "TC140/3", "TC140/4", "TC140/4.5", "TC140/6.3", "TC140/7.1", "TC140/8", "TC150/4", "TC150/5", "TC150/10", "TC160/4", "TC160/5", "TC180/5", "TC200/5", "TC200/6", "TC300/10", "TC400/10"], masses: {"TC22/2.3":1.28,"TC25/2":1.44,"TC28/2.5":1.68,"TC28/4":3.01,"TC30/2":1.76,"TC30/3":2.42,"TC35/2":2.07,"TC35/3":3.01,"TC35/4":3.68,"TC40/2":2.39,"TC40/3":3.46,"TC40/4":4.45,"TC45/2":2.7,"TC45/3":3.96,"TC45/4":5.07,"TC50/2":3.02,"TC50/3":4.4,"TC50/4":5.778,"TC50/5":6.73,"TC55/3.2":4.93,"TC55/5":7.85,"TC60/2":3.59,"TC60/3":5.34,"TC60/4":6.96,"TC60/5":8.3,"TC70/3":6.28,"TC70/4":8.29,"TC70/5":9.87,"TC80/3":7.22,"TC80/3.6":8.46,"TC80/4":9.47,"TC80/5":11.48,"TC80/6.3":14.58,"TC90/3":8.17,"TC90/4":10.8,"TC90/5":12.84,"TC90/6.3":16.56,"TC90/7.1":18.48,"TC90/8":19.5,"TC100/3":9.02,"TC100/4":12.06,"TC100/5":14.92,"TC100/6.3":18.54,"TC100/7.1":20.71,"TC100/8":23.1,"TC120/3":10.91,"TC120/4":14.57,"TC120/5":18.06,"TC120/6.3":22.49,"TC120/7.1":25.17,"TC120/8":28.1,"TC135/3.2":13.2,"TC135/4":16.4,"TC135/5":20.4,"TC135/7.1":28.5,"TC140/3":12.72,"TC140/4":16.87,"TC140/4.5":18.6,"TC140/6.3":25.5,"TC140/7.1":28.4,"TC140/8":31.6,"TC150/4":18.12,"TC150/5":22.26,"TC150/10":41.5,"TC160/4":19.27,"TC160/5":23.83,"TC180/5":26.9,"TC200/5":29.94,"TC200/6":35.82,"TC300/10":88.6,"TC400/10":120.0} },
+  "Tube rectangulaire": { custom: true, sizes: ["TREC40*20/3", "TREC50*25/2.5", "TREC50*30/3", "TREC60*30/2.6", "TREC60*30/3", "TREC60*30/3.2", "TREC60*30/4", "TREC60*40/3", "TREC60*40/3.2", "TREC60*40/4", "TREC70*35/3", "TREC70*35/3.2", "TREC70*35/5", "TREC70*40/3", "TREC80*40/3", "TREC80*40/3.2", "TREC80*40/4", "TREC80*40/5", "TREC90*50/3", "TREC90*50/3.2", "TREC90*50/4", "TREC90*50/5", "TREC100*50/3", "TREC100*50/3.2", "TREC100*50/4", "TREC100*50/5", "TREC100*50/6.3", "TREC120*60/3", "TREC120*60/5", "TREC120*60/6.3", "TREC120*60/7.1", "TREC140*80/3", "TREC140*80/3.2", "TREC140*80/5", "TREC140*80/6.3", "TREC140*80/7.1", "TREC150*50/3", "TREC150*50/5", "TREC150*50/6.3", "TREC150*50/7.1", "TREC150*50/10", "TREC150*100/3", "TREC150*100/5", "TREC150*100/6.3", "TREC150*100/7.1", "TREC160*90/3.2", "TREC160*90/5", "TREC160*90/7.1", "TREC180*80/3", "TREC180*80/3.2", "TREC180*80/5", "TREC180*80/6", "TREC180*80/7.1", "TREC200*100*/4", "TREC200*100*/5", "TREC200*150/10", "TREC250*150/10", "TREC300*100/5", "TREC300*200/8", "TREC400*200/6", "TREC400*200/10"], masses: {"TREC40*20/3":2.42,"TREC50*25/2.5":2.95,"TREC50*30/3":3.46,"TREC60*30/2.6":3.59,"TREC60*30/3":3.93,"TREC60*30/3.2":4.2,"TREC60*30/4":5.15,"TREC60*40/3":4.4,"TREC60*40/3.2":4.43,"TREC60*40/4":5.76,"TREC70*35/3":4.54,"TREC70*35/3.2":4.95,"TREC70*35/5":7.46,"TREC70*40/3":4.9,"TREC80*40/3":5.34,"TREC80*40/3.2":5.71,"TREC80*40/4":7.03,"TREC80*40/5":8.63,"TREC90*50/3":6.28,"TREC90*50/3.2":6.71,"TREC90*50/4":8.92,"TREC90*50/5":10.2,"TREC100*50/3":6.75,"TREC100*50/3.2":7.21,"TREC100*50/4":8.92,"TREC100*50/5":11.0,"TREC100*50/6.3":13.6,"TREC120*60/3":8.17,"TREC120*60/5":13.3,"TREC120*60/6.3":16.6,"TREC120*60/7.1":18.5,"TREC140*80/3":10.5,"TREC140*80/3.2":10.7,"TREC140*80/5":16.5,"TREC140*80/6.3":20.5,"TREC140*80/7.1":22.9,"TREC150*50/3":9.01,"TREC150*50/5":14.9,"TREC150*50/6.3":18.5,"TREC150*50/7.1":20.7,"TREC150*50/10":28.26,"TREC150*100/3":11.5,"TREC150*100/5":18.8,"TREC150*100/6.3":23.5,"TREC150*100/7.1":26.3,"TREC160*90/3.2":12.2,"TREC160*90/5":18.8,"TREC160*90/7.1":26.3,"TREC180*80/3":11.89,"TREC180*80/3.2":12.7,"TREC180*80/5":19.6,"TREC180*80/6":22.39,"TREC180*80/7.1":27.4,"TREC200*100*/4":18.12,"TREC200*100*/5":22.86,"TREC200*150/10":49.4,"TREC250*150/10":57.2,"TREC300*100/5":30.0,"TREC300*200/8":59.5,"TREC400*200/6":54.5,"TREC400*200/10":88.6} },
+  "Autre": { freeInput: true },
+};
+
+let affaires = JSON.parse(localStorage.getItem('dlo-affaires') || '[]');
+let currentAffaireId = null;
+let editingAffaireId = null;
+let selectedNiveauAffaire = '';
+let lastGeo = null;
+let picker = { famille: null, taille: null, masseLin: null };
+const CASTILLON = { lat: 44.8520, lon: -0.0353 }; // Centre de Castillon-la-Bataille, Gironde (vérifié)
+
+function saveData() { try { localStorage.setItem('dlo-affaires', JSON.stringify(affaires)); } catch(e) {} }
+function getAffaire(id) { return affaires.find(a => a.id === id); }
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  if (id === 'affaires') renderAffaires();
+  updateHeaderStats();
+}
+
+// ══════════════════════════════════════════
+// GÉOCODAGE
+// ══════════════════════════════════════════
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2-lat1) * Math.PI/180, dLon = (lon2-lon1) * Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+async function geocodeAdresse() {
+  const adresse = document.getElementById('aff-adresse').value.trim();
+  const statusEl = document.getElementById('geo-status');
+  if (!adresse) { statusEl.classList.remove('show'); lastGeo = null; return; }
+  statusEl.className = 'geo-status show loading';
+  statusEl.innerHTML = '<span class="spin"></span> Localisation de l\'adresse…';
+
+  try {
+    // ÉTAPE 1 — Géocodage : adresse texte → coordonnées GPS (Nominatim/OpenStreetMap)
+    const geoResp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(adresse)}&limit=1&countrycodes=fr`, { headers: { 'Accept-Language': 'fr' } });
+    const geoData = await geoResp.json();
+
+    if (!geoData || geoData.length === 0) {
+      lastGeo = null;
+      statusEl.className = 'geo-status show error';
+      statusEl.innerHTML = '✗ Adresse non trouvée — précisez ville et code postal';
+      return;
+    }
+
+    const lat = parseFloat(geoData[0].lat), lon = parseFloat(geoData[0].lon);
+    const distVol = haversine(lat, lon, CASTILLON.lat, CASTILLON.lon);
+
+    statusEl.className = 'geo-status show loading';
+    statusEl.innerHTML = '<span class="spin"></span> Calcul de l\'itinéraire routier réel…';
+
+    // ÉTAPE 2 — Routing : vraie distance routière via OSRM (Open Source Routing Machine)
+    // Format attendu par OSRM : lon,lat (et non lat,lon)
+    try {
+      const routeUrl = `https://router.project-osrm.org/route/v1/driving/${lon},${lat};${CASTILLON.lon},${CASTILLON.lat}?overview=false`;
+      const routeResp = await fetch(routeUrl);
+      const routeData = await routeResp.json();
+
+      if (routeData.code === 'Ok' && routeData.routes && routeData.routes.length > 0) {
+        const distRouteKm = (routeData.routes[0].distance / 1000).toFixed(0);
+        const dureeMin = Math.round(routeData.routes[0].duration / 60);
+        lastGeo = { lat, lon, distVol: distVol.toFixed(1), distRoute: distRouteKm, duree: dureeMin, source: 'osrm' };
+        statusEl.className = 'geo-status show success';
+        statusEl.innerHTML = `✓ Itinéraire réel calculé — <strong>${distRouteKm} km</strong> par la route jusqu'à Castillon-la-Bataille (≈ ${dureeMin} min)`;
+        return;
+      }
+      throw new Error('OSRM no route');
+    } catch (routeErr) {
+      // Repli si OSRM indisponible : estimation à vol d'oiseau majorée
+      const distRouteEst = (distVol * 1.35).toFixed(0);
+      lastGeo = { lat, lon, distVol: distVol.toFixed(1), distRoute: distRouteEst, source: 'estimation' };
+      statusEl.className = 'geo-status show success';
+      statusEl.innerHTML = `✓ Localisé — environ <strong>${distRouteEst} km</strong> (estimation à vol d'oiseau × 1,35 — service d'itinéraire temporairement indisponible)`;
+    }
+  } catch (e) {
+    lastGeo = null;
+    statusEl.className = 'geo-status show error';
+    statusEl.innerHTML = '✗ Erreur de connexion — distance non calculée. Vérifiez votre connexion internet.';
+  }
+}
+
+// ══════════════════════════════════════════
+// LISTE DES AFFAIRES
+// ══════════════════════════════════════════
+function renderAffaires() {
+  const grid = document.getElementById('affaires-grid');
+  let html = affaires.map(a => {
+    const barres = a.barres || [];
+    const totalQte = barres.length;
+    const totalMasse = barres.reduce((s,b) => s + (b.masseTotale || 0), 0);
+    const co2 = (totalMasse * 1.72 / 1000).toFixed(1);
+    const plombTag = a.traitement === 'minium' ? '<span class="info-badge plomb">⚠ Plomb</span>' : '';
+    return `
+      <div class="affaire-card" onclick="openAffaire('${a.id}')">
+        <div class="nom">${a.nom}</div>
+        <div class="adresse">📍 ${a.adresse || 'Adresse non renseignée'}</div>
+        <div class="meta-row">
+          <div class="meta"><div class="v">${barres.length}</div><div class="l">Barres</div></div>
+          <div class="meta"><div class="v">${totalQte}</div><div class="l">Profils</div></div>
+          <div class="meta"><div class="v">${co2}</div><div class="l">t CO₂</div></div>
+        </div>
+        ${a.distRoute ? `<div class="dist-badge">🚚 ${a.distRoute} km de Castillon</div>` : ''}
+        ${plombTag}
+      </div>`;
+  }).join('');
+  html += `<div class="new-affaire-card" onclick="openNewAffaireForm()"><div class="plus">+</div><div>Créer une affaire</div></div>`;
+  grid.innerHTML = html;
+}
+
+function checkPlombAffaire() {
+  document.getElementById('aff-alerte-plomb').classList.toggle('show', document.getElementById('aff-traitement').value === 'minium');
+}
+
+function selectNiveauAffaire(n) {
+  selectedNiveauAffaire = n;
+  document.querySelectorAll('#view-affaire-form .niveau-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector(`#view-affaire-form .niveau-btn[data-n="${n}"]`).classList.add('selected');
+}
+
+// ══════════════════════════════════════════
+// CRÉATION / MODIFICATION AFFAIRE
+// ══════════════════════════════════════════
+function openNewAffaireForm() {
+  editingAffaireId = null;
+  document.getElementById('affaire-form-title').textContent = 'Créer une affaire';
+  document.getElementById('aff-save-btn').textContent = "Créer l'affaire →";
+  resetAffaireForm();
+  showView('affaire-form');
+}
+
+function editAffaire() {
+  const a = getAffaire(currentAffaireId);
+  editingAffaireId = a.id;
+  document.getElementById('affaire-form-title').textContent = "Modifier l'affaire";
+  document.getElementById('aff-save-btn').textContent = "✓ Enregistrer les modifications";
+  document.getElementById('aff-nom').value = a.nom;
+  document.getElementById('aff-adresse').value = a.adresse;
+  document.getElementById('aff-traitement').value = a.traitement;
+  document.getElementById('aff-date').value = a.date || '';
+  checkPlombAffaire();
+  lastGeo = a.distRoute ? { lat: a.lat, lon: a.lon, distVol: a.distVol, distRoute: a.distRoute } : null;
+  if (a.distRoute) {
+    const statusEl = document.getElementById('geo-status');
+    statusEl.className = 'geo-status show success';
+    statusEl.innerHTML = `✓ Distance déjà calculée — <strong>${a.distRoute} km</strong> jusqu'à Castillon. Modifiez l'adresse pour recalculer.`;
+  }
+  selectedNiveauAffaire = a.niveau;
+  document.querySelectorAll('#view-affaire-form .niveau-btn').forEach(b => b.classList.remove('selected'));
+  if (a.niveau) document.querySelector(`#view-affaire-form .niveau-btn[data-n="${a.niveau}"]`).classList.add('selected');
+  showView('affaire-form');
+}
+
+function resetAffaireForm() {
+  ['aff-nom','aff-adresse','aff-traitement','aff-date'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('geo-status').classList.remove('show');
+  document.getElementById('aff-alerte-plomb').classList.remove('show');
+  document.querySelectorAll('#view-affaire-form .niveau-btn').forEach(b => b.classList.remove('selected'));
+  selectedNiveauAffaire = '';
+  lastGeo = null;
+}
+
+function saveAffaire() {
+  const nom = document.getElementById('aff-nom').value.trim();
+  const adresse = document.getElementById('aff-adresse').value.trim();
+  const traitement = document.getElementById('aff-traitement').value;
+  if (!nom) { showToast("Renseignez le nom de l'affaire"); return; }
+  if (!adresse) { showToast("Renseignez l'adresse du chantier"); return; }
+  if (!traitement) { showToast('Sélectionnez le revêtement'); return; }
+  if (!selectedNiveauAffaire) { showToast('Sélectionnez un niveau de réemployabilité'); return; }
+
+  if (editingAffaireId) {
+    const a = getAffaire(editingAffaireId);
+    a.nom = nom; a.adresse = adresse; a.traitement = traitement;
+    a.date = document.getElementById('aff-date').value;
+    a.niveau = selectedNiveauAffaire;
+    if (lastGeo) { a.distVol = lastGeo.distVol; a.distRoute = lastGeo.distRoute; a.duree = lastGeo.duree; a.lat = lastGeo.lat; a.lon = lastGeo.lon; }
+    saveData();
+    showToast(`✓ Affaire "${nom}" mise à jour`);
+    openAffaire(editingAffaireId);
+  } else {
+    const id = 'AFF-' + Date.now();
+    affaires.push({
+      id, nom, adresse, traitement,
+      date: document.getElementById('aff-date').value,
+      niveau: selectedNiveauAffaire,
+      distVol: lastGeo ? lastGeo.distVol : null,
+      distRoute: lastGeo ? lastGeo.distRoute : null,
+      lat: lastGeo ? lastGeo.lat : null, lon: lastGeo ? lastGeo.lon : null,
+      barres: [], barreCounter: 0, createdAt: new Date().toISOString(),
+    });
+    saveData();
+    showToast(`✓ Affaire "${nom}" créée`);
+    openAffaire(id);
+  }
+}
+
+// ══════════════════════════════════════════
+// DÉTAIL AFFAIRE
+// ══════════════════════════════════════════
+function openAffaire(id) {
+  currentAffaireId = id;
+  const a = getAffaire(id);
+  if (!a) return;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-detail-affaire').classList.add('active');
+  document.getElementById('detail-nom').textContent = a.nom;
+  document.getElementById('detail-adresse').textContent = '📍 ' + a.adresse;
+  const traitLabels = { minium: '🔴 Plomb', galva: 'Galvanisation à chaud', peinture: 'Peinture', thermolaque: 'Thermolaqué', brut: 'Acier brut', mixte: 'Mixte', inconnu: 'Inconnu' };
+  let badges = `<span class="info-badge">${traitLabels[a.traitement] || a.traitement}</span>`;
+  badges += `<span class="info-badge niveau-${a.niveau}">Niveau ${a.niveau}</span>`;
+  if (a.distRoute) badges += `<span class="info-badge dist">🚚 ${a.distRoute} km jusqu'à Castillon</span>`;
+  if (a.date) badges += `<span class="info-badge">📅 ${a.date}</span>`;
+  if (a.traitement === 'minium') badges += `<span class="info-badge plomb">⚠ Procédure plomb obligatoire</span>`;
+  document.getElementById('detail-badges').innerHTML = badges;
+  showSubtab('inventaire');
+  resetPicker();
+  renderBarresTable();
+  renderGES();
+}
+
+// ══════════════════════════════════════════
+// SAISIE RAPIDE — PICKER 3 ÉTAPES
+// ══════════════════════════════════════════
+function initFamilleGrid() {
+  const grid = document.getElementById('famille-grid');
+  grid.innerHTML = Object.keys(PROFILS).map(f => `<div class="picker-btn" onclick="pickFamille('${f}')">${f}</div>`).join('');
+}
+
+function pickFamille(famille) {
+  picker.famille = famille;
+  document.getElementById('crumb-famille').textContent = '1. ' + famille;
+  document.getElementById('crumb-famille').classList.remove('active');
+
+  if (PROFILS[famille].freeInput) {
+    document.getElementById('crumb-taille').textContent = '2. Caractéristiques';
+    document.getElementById('crumb-taille').classList.add('active');
+    document.getElementById('autre-section').value = '';
+    document.getElementById('autre-masselin').value = '';
+    document.getElementById('stage-famille').classList.remove('active');
+    document.getElementById('stage-autre').classList.add('active');
+    setTimeout(() => document.getElementById('autre-section').focus(), 100);
+    return;
+  }
+
+  document.getElementById('crumb-taille').classList.add('active');
+  const sizes = PROFILS[famille].custom ? PROFILS[famille].sizes : Object.keys(PROFILS[famille].masses);
+  document.getElementById('taille-label').textContent = `Choisir la taille — ${famille}`;
+  document.getElementById('taille-grid').innerHTML = sizes.map(s => {
+    return `<div class="picker-btn tiny" onclick="pickTaille('${s}')">${s}</div>`;
+  }).join('');
+
+  document.getElementById('stage-famille').classList.remove('active');
+  document.getElementById('stage-taille').classList.add('active');
+}
+
+function validateAutre() {
+  const section = document.getElementById('autre-section').value.trim();
+  const masseLin = parseFloat(document.getElementById('autre-masselin').value);
+  if (!section) { showToast('Renseignez la désignation'); return; }
+  if (!masseLin) { showToast('Renseignez le poids au mètre linéaire'); return; }
+
+  picker.taille = section;
+  picker.masseLin = masseLin;
+
+  document.getElementById('crumb-taille').textContent = '2. ' + section;
+  document.getElementById('crumb-final').classList.add('active');
+
+  document.getElementById('final-label').textContent = `Nouvelle barre — ${section}`;
+  document.getElementById('qf-section').value = section;
+  document.getElementById('qf-qte').value = 1;
+  document.getElementById('qf-longueur').value = '';
+
+  document.getElementById('stage-autre').classList.remove('active');
+  document.getElementById('stage-final').classList.add('active');
+  updateMassePreview();
+  setTimeout(() => document.getElementById('qf-longueur').focus(), 100);
+}
+
+function pickTaille(taille) {
+  picker.taille = taille;
+  const famille = picker.famille;
+  const section = `${famille} ${taille}`;
+  picker.masseLin = PROFILS[famille].masses[taille];
+
+  document.getElementById('crumb-taille').textContent = '2. ' + taille;
+  document.getElementById('crumb-taille').classList.remove('active');
+  document.getElementById('crumb-final').classList.add('active');
+
+  document.getElementById('final-label').textContent = `Nouvelle barre — ${section}`;
+  document.getElementById('qf-section').value = section;
+  document.getElementById('qf-qte').value = 1;
+  document.getElementById('qf-longueur').value = '';
+
+  document.getElementById('stage-taille').classList.remove('active');
+  document.getElementById('stage-final').classList.add('active');
+  updateMassePreview();
+  setTimeout(() => document.getElementById('qf-longueur').focus(), 100);
+}
+
+function updateMassePreview() {
+  const qte = parseInt(document.getElementById('qf-qte').value) || 0;
+  const longueur = parseFloat(document.getElementById('qf-longueur').value) || 0;
+  const preview = document.getElementById('masse-preview');
+  if (picker.masseLin && longueur > 0) {
+    const masseTotale = picker.masseLin * longueur * qte;
+    preview.innerHTML = `Masse estimée<br><strong>${masseTotale.toFixed(1)} kg</strong>`;
+  } else {
+    preview.innerHTML = `Masse estimée<br><strong>—</strong>`;
+  }
+}
+
+function resetPicker() {
+  picker = { famille: null, taille: null, masseLin: null };
+  document.getElementById('stage-famille').classList.add('active');
+  document.getElementById('stage-taille').classList.remove('active');
+  document.getElementById('stage-autre').classList.remove('active');
+  document.getElementById('stage-final').classList.remove('active');
+  document.getElementById('crumb-famille').textContent = '1. Famille';
+  document.getElementById('crumb-famille').classList.add('active');
+  document.getElementById('crumb-taille').textContent = '2. Taille';
+  document.getElementById('crumb-taille').classList.remove('active');
+  document.getElementById('crumb-final').classList.remove('active');
+  initFamilleGrid();
+}
+
+function showSubtab(name) {
+  document.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.subtab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('subtab-' + name).classList.add('active');
+  document.getElementById('subtab-content-' + name).classList.add('active');
+  if (name === 'export') {
+    const a = getAffaire(currentAffaireId);
+    if (a) updateExportTags(a, calculGES(a));
+  }
+}
+
+function saveBarreQuick() {
+  const qte = parseInt(document.getElementById('qf-qte').value) || 1;
+  const longueur = parseFloat(document.getElementById('qf-longueur').value);
+  if (!longueur) { showToast('Renseignez la longueur'); return; }
+
+  const a = getAffaire(currentAffaireId);
+  const section = document.getElementById('qf-section').value;
+  const masseUnit = picker.masseLin ? (picker.masseLin * longueur) : 0;
+
+  const idsCreated = [];
+  for (let i = 0; i < qte; i++) {
+    a.barreCounter = (a.barreCounter || 0) + 1;
+    const id = 'B-' + String(a.barreCounter).padStart(2, '0');
+    idsCreated.push(id);
+    a.barres.push({
+      id, famille: picker.famille, section, longueur,
+      masseUnit, masseTotale: masseUnit,
+      niveau: a.niveau,
+    });
+  }
+  saveData();
+  resetPicker();
+  renderBarresTable();
+  renderGES();
+  showToast(qte > 1 ? `✓ ${qte} barres ajoutées (${idsCreated[0]} → ${idsCreated[idsCreated.length-1]})` : `✓ Barre ${idsCreated[0]} ajoutée`);
+}
+
+// ══════════════════════════════════════════
+// TABLEAU DES BARRES
+// ══════════════════════════════════════════
+function deleteBarre(barreId) {
+  if (!confirm('Supprimer cette barre ?')) return;
+  const a = getAffaire(currentAffaireId);
+  a.barres = a.barres.filter(b => b.id !== barreId);
+  saveData();
+  renderBarresTable();
+  renderGES();
+}
+
+function renderBarresTable() {
+  const a = getAffaire(currentAffaireId);
+  const tbody = document.getElementById('barres-table-body');
+  const tfoot = document.getElementById('barres-table-foot');
+  if (!a.barres || a.barres.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">🔩</div><p>Aucune barre enregistrée.<br><small>Utilisez la saisie rapide ci-dessus.</small></p></div></td></tr>`;
+    tfoot.innerHTML = '';
+    ['d-kpi-barres','d-kpi-masse','d-kpi-long','d-kpi-co2'].forEach(id => document.getElementById(id).textContent = 0);
+    return;
+  }
+  let totalLong = 0, totalMasse = 0;
+  tbody.innerHTML = a.barres.map(b => {
+    totalLong += b.longueur; totalMasse += b.masseTotale || 0;
+    return `<tr>
+      <td><span class="id-cell">${b.id}</span></td><td><strong>${b.section}</strong></td>
+      <td style="text-align:center">${b.longueur}</td>
+      <td style="text-align:center">${b.masseTotale ? b.masseTotale.toFixed(1) : '—'}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="deleteBarre('${b.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+  tfoot.innerHTML = `<tr><td colspan="2">TOTAL (${a.barres.length} barres)</td>
+    <td style="text-align:center">${totalLong.toFixed(2)} m</td><td style="text-align:center">${totalMasse.toFixed(1)} kg</td><td></td></tr>`;
+  document.getElementById('d-kpi-barres').textContent = a.barres.length;
+  document.getElementById('d-kpi-masse').textContent = totalMasse.toFixed(0);
+  document.getElementById('d-kpi-long').textContent = totalLong.toFixed(1);
+  document.getElementById('d-kpi-co2').textContent = (totalMasse * 1.72 / 1000).toFixed(1);
+}
+
+// ══════════════════════════════════════════
+// GES
+// ══════════════════════════════════════════
+function calculGES(a) {
+  const totalMasse = (a.barres || []).reduce((s,b) => s + (b.masseTotale || 0), 0);
+  const FACTEUR_ACIER = 1.72; // kg éq. CO2 / kg acier neuf — Base Carbone ADEME
+  const emissionsEvitees = totalMasse * FACTEUR_ACIER;
+  const distance = a.distRoute ? parseFloat(a.distRoute) : 40;
+  const distanceEstimee = !a.distRoute;
+
+  const CHARGE_UTILE_SEMI = 20000; // kg — charge moyenne d'un semi-remorque plateau chargé de charpente (20 t)
+  const nbCamions = totalMasse > 0 ? Math.max(1, Math.ceil(totalMasse / CHARGE_UTILE_SEMI)) : 0;
+
+  const FACTEUR_TRANSPORT = 0.12; // kg éq. CO2 / tonne.km
+  const emissionsTransport = (totalMasse / 1000) * distance * FACTEUR_TRANSPORT;
+
+  // ── NIVEAU 2 (estimation, hypothèses à affiner par mesure terrain) ──
+  // Engin de dépose : Merlo Roto 50.26 — ratio de productivité estimé à 1 t/h (hypothèse DLOcéan)
+  // Consommation horaire estimée : 15 L/h de GNR (Gazole Non Routier) — valeur courante pour ce type
+  // de télescopique rotatif, faute de donnée constructeur publique disponible. À mesurer sur chantier réel.
+  const RATIO_DEPOSE_T_H = 1; // tonnes déposées par heure de Merlo (hypothèse)
+  const CONSO_MERLO_L_H = 15; // litres de GNR par heure (hypothèse — à mesurer)
+  const FACTEUR_GNR = 3.17; // kg éq. CO2 / litre — Base Carbone ADEME, Gazole Non Routier
+
+  const dureeDeposeH = totalMasse > 0 ? (totalMasse / 1000) / RATIO_DEPOSE_T_H : 0;
+  const consoGNR_L = dureeDeposeH * CONSO_MERLO_L_H;
+  const emissionsDepose = consoGNR_L * FACTEUR_GNR;
+
+  const emissionsInduites = emissionsTransport;
+  const emissionsInduitesN2 = emissionsTransport + emissionsDepose;
+  const gainNet = emissionsEvitees - emissionsInduites;
+  const gainNetN2 = emissionsEvitees - emissionsInduitesN2;
+  const tauxEfficacite = emissionsEvitees > 0 ? ((gainNet / emissionsEvitees) * 100) : 0;
+  const tauxEfficaciteN2 = emissionsEvitees > 0 ? ((gainNetN2 / emissionsEvitees) * 100) : 0;
+
+  return {
+    totalMasse, FACTEUR_ACIER, emissionsEvitees, distance, distanceEstimee, CHARGE_UTILE_SEMI, nbCamions,
+    FACTEUR_TRANSPORT, emissionsTransport, emissionsInduites, gainNet, tauxEfficacite,
+    RATIO_DEPOSE_T_H, CONSO_MERLO_L_H, FACTEUR_GNR, dureeDeposeH, consoGNR_L, emissionsDepose,
+    emissionsInduitesN2, gainNetN2, tauxEfficaciteN2,
+  };
+}
+
+function renderGES() {
+  const a = getAffaire(currentAffaireId);
+  const box = document.getElementById('ges-box');
+  const boxN2 = document.getElementById('ges-box-n2');
+  const empty = document.getElementById('ges-empty');
+  const g = calculGES(a);
+
+  if (g.totalMasse === 0) { box.style.display = 'none'; boxN2.style.display = 'none'; empty.style.display = 'block'; updateExportTags(a, g); return; }
+  box.style.display = 'block';
+  boxN2.style.display = 'block';
+  empty.style.display = 'none';
+
+  document.getElementById('ges-masse').textContent = (g.totalMasse/1000).toFixed(2) + ' t';
+  document.getElementById('ges-camions').textContent = g.nbCamions;
+  document.getElementById('ges-evitees').textContent = g.emissionsEvitees.toFixed(0) + ' kg';
+  document.getElementById('ges-induites').textContent = g.emissionsInduites.toFixed(0) + ' kg';
+  document.getElementById('ges-net').textContent = g.gainNet.toFixed(0) + ' kg';
+  document.getElementById('ges-detail').innerHTML = `
+    ${a.distRoute ? `Distance chantier → Castillon : <strong>${a.distRoute} km</strong> (calculée automatiquement).` : `Distance estimée par défaut à 40 km (adresse non géolocalisée).`}
+    Masse totale ${(g.totalMasse/1000).toFixed(2)} t → nécessite <strong>${g.nbCamions} semi-remorque${g.nbCamions > 1 ? 's' : ''}</strong> (charge moyenne retenue : 20 t/semi-remorque chargé de charpente).
+    Transport : ${g.emissionsTransport.toFixed(0)} kg éq. CO₂ (0,12 kg CO₂/t.km — Base Carbone ADEME).
+    <strong>Taux d'efficacité : ${g.tauxEfficacite.toFixed(1)} %</strong>.`;
+
+  document.getElementById('ges2-duree').textContent = g.dureeDeposeH.toFixed(1) + ' h';
+  document.getElementById('ges2-conso').textContent = g.consoGNR_L.toFixed(0) + ' L';
+  document.getElementById('ges2-depose').textContent = g.emissionsDepose.toFixed(0) + ' kg';
+  document.getElementById('ges2-net').textContent = g.gainNetN2.toFixed(0) + ' kg';
+  document.getElementById('ges2-detail').innerHTML = `
+    Hypothèse de productivité : <strong>${g.RATIO_DEPOSE_T_H} t déposée / heure</strong> de Merlo Roto 50.26 → durée estimée ${g.dureeDeposeH.toFixed(1)} h pour ${(g.totalMasse/1000).toFixed(2)} t.
+    Hypothèse de consommation : <strong>${g.CONSO_MERLO_L_H} L/h de GNR</strong> (gazole non routier) — aucune donnée constructeur publique trouvée, valeur à confirmer par mesure terrain.
+    Émissions dépose : ${g.consoGNR_L.toFixed(0)} L × ${g.FACTEUR_GNR} kg éq. CO₂/L (Base Carbone ADEME) = <strong>${g.emissionsDepose.toFixed(0)} kg éq. CO₂</strong>.
+    En intégrant la dépose, le gain net passe à <strong>${g.gainNetN2.toFixed(0)} kg éq. CO₂</strong> (taux d'efficacité ${g.tauxEfficaciteN2.toFixed(1)} %, contre ${g.tauxEfficacite.toFixed(1)} % au Niveau 1).
+    <em>Ces hypothèses (productivité, consommation) devront être confirmées par des mesures réelles sur chantier (carburant consommé, durée, surface déposée) pour fiabiliser ce niveau de calcul.</em>`;
+
+  updateExportTags(a, g);
+}
+
+function updateExportTags(a, g) {
+  const tagsEl = document.getElementById('export-tags');
+  if (!tagsEl) return;
+  if (g.totalMasse === 0) {
+    tagsEl.innerHTML = `<span class="export-tag">Aucune barre enregistrée</span>`;
+    return;
+  }
+  tagsEl.innerHTML = `
+    <span class="export-tag">${a.barres.length} barre${a.barres.length>1?'s':''}</span>
+    <span class="export-tag">${(g.totalMasse/1000).toFixed(2)} t</span>
+    <span class="export-tag">${(g.gainNet/1000).toFixed(2)} t CO₂ évitées</span>
+    <span class="export-tag">${g.nbCamions} camion${g.nbCamions>1?'s':''}</span>
+  `;
+}
+
+function showGesModal() { document.getElementById('ges-modal').classList.add('show'); }
+function closeGesModal() { document.getElementById('ges-modal').classList.remove('show'); }
+
+// ══════════════════════════════════════════
+// EXPORT EXCEL
+// ══════════════════════════════════════════
+function exportAffaireExcel() {
+  const a = getAffaire(currentAffaireId);
+  if (!a.barres || a.barres.length === 0) { showToast('Aucune barre à exporter'); return; }
+  const wb = XLSX.utils.book_new();
+  const gPreview = calculGES(a);
+  const totalMasse = gPreview.totalMasse;
+  const totalLong = a.barres.reduce((s,b)=>s+b.longueur,0);
+  const co2 = (gPreview.gainNet / 1000).toFixed(2);
+
+  const traitLabels = { minium: 'Plomb (minium, peinture ancienne)', galva: 'Galvanisation à chaud', peinture: 'Peinture', thermolaque: 'Thermolaqué', brut: 'Acier brut', mixte: 'Mixte', inconnu: 'Inconnu — à diagnostiquer' };
+  const niveauLabels = { A: 'A — Potentiel élevé', B: 'B — Potentiel conditionnel', C: 'C — Potentiel faible', D: 'D — Recyclage' };
+  const niveauColors = { A: 'C6EFCE', B: 'FFEB9C', C: 'FFD9B3', D: 'FFC7CE' };
+
+  // ═══════════ STYLES RÉUTILISABLES ═══════════
+  const COL_ACIER = '1A2C3D', COL_ROUGE = 'C0392B', COL_GRIS = 'F4F5F7', COL_GRISCLAIR = 'FAFAFA';
+  const styleTitre = { font: { bold: true, sz: 16, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: COL_ACIER } }, alignment: { horizontal: 'left', vertical: 'center' } };
+  const styleSousTitre = { font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: COL_ROUGE } }, alignment: { horizontal: 'left', vertical: 'center' } };
+  const styleLabel = { font: { bold: true, sz: 10, color: { rgb: '444444' } }, fill: { fgColor: { rgb: COL_GRIS } } };
+  const styleValeur = { font: { sz: 11, color: { rgb: '1A1A2E' } } };
+  const styleValeurBold = { font: { bold: true, sz: 12, color: { rgb: COL_ACIER } } };
+  const styleHeader = { font: { bold: true, sz: 10, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: COL_ACIER } }, alignment: { horizontal: 'center', vertical: 'center' }, border: borderAll() };
+  const styleCell = { font: { sz: 10 }, border: borderAll(), alignment: { vertical: 'center' } };
+  const styleCellAlt = { font: { sz: 10 }, fill: { fgColor: { rgb: COL_GRISCLAIR } }, border: borderAll(), alignment: { vertical: 'center' } };
+  const styleCellNum = { font: { sz: 10 }, border: borderAll(), alignment: { horizontal: 'center', vertical: 'center' } };
+  const styleCellNumAlt = { font: { sz: 10 }, fill: { fgColor: { rgb: COL_GRISCLAIR } }, border: borderAll(), alignment: { horizontal: 'center', vertical: 'center' } };
+  const styleTotal = { font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: COL_ROUGE } }, alignment: { horizontal: 'center', vertical: 'center' }, border: borderAll() };
+
+  function borderAll() {
+    const b = { style: 'thin', color: { rgb: 'DDE1E7' } };
+    return { top: b, bottom: b, left: b, right: b };
+  }
+  function setCell(ws, addr, value, style) {
+    ws[addr] = { v: value, t: typeof value === 'number' ? 'n' : 's', s: style };
+  }
+
+  // ═══════════ FEUILLE 1 — FICHE AFFAIRE ═══════════
+  const ws0 = {};
+  setCell(ws0, 'A1', 'DLO RÉEMPLOI', styleTitre);
+  setCell(ws0, 'B1', '', styleTitre);
+  setCell(ws0, 'A2', 'Fiche affaire — ' + a.nom, styleSousTitre);
+  setCell(ws0, 'B2', '', styleSousTitre);
+
+  const infoRows = [
+    ["Nom de l'affaire", a.nom],
+    ['Adresse du chantier', a.adresse],
+    ["Distance jusqu'à Castillon (route)", a.distRoute ? a.distRoute + ' km' : 'Non calculée'],
+    ['Revêtement / traitement de surface', traitLabels[a.traitement] || a.traitement],
+    ['Niveau de réemployabilité', niveauLabels[a.niveau] || a.niveau],
+    ['Date de dépose', a.date || '—'],
+  ];
+  let r = 4;
+  infoRows.forEach(([label, val]) => {
+    setCell(ws0, 'A' + r, label, styleLabel);
+    setCell(ws0, 'B' + r, val, a.niveau && label.includes('Niveau') ? { font: { bold: true }, fill: { fgColor: { rgb: niveauColors[a.niveau] } }, alignment: { horizontal: 'left' } } : styleValeur);
+    r++;
+  });
+  r++;
+  setCell(ws0, 'A' + r, 'CHIFFRES CLÉS', styleSousTitre);
+  setCell(ws0, 'B' + r, '', styleSousTitre);
+  r++;
+  const chiffresRows = [
+    ['Nombre de barres', a.barres.length],
+    ['Longueur totale (m)', Number(totalLong.toFixed(2))],
+    ['Masse totale estimée (kg)', Number(totalMasse.toFixed(1))],
+    ['CO₂ évité estimé — gain net (t éq. CO₂)', Number(co2)],
+  ];
+  chiffresRows.forEach(([label, val]) => {
+    setCell(ws0, 'A' + r, label, styleLabel);
+    setCell(ws0, 'B' + r, val, styleValeurBold);
+    r++;
+  });
+
+  ws0['!ref'] = 'A1:B' + (r - 1);
+  ws0['!cols'] = [{ wch: 34 }, { wch: 32 }];
+  ws0['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 1 } },
+  ];
+  ws0['!rows'] = [{ hpx: 26 }, { hpx: 20 }];
+  XLSX.utils.book_append_sheet(wb, ws0, 'Fiche affaire');
+
+  // ═══════════ FEUILLE 2 — DÉTAIL DES BARRES (sans niveau) ═══════════
+  const ws1 = {};
+  const headers = ['ID barre', 'Désignation', 'Longueur (m)', 'Masse (kg)'];
+  headers.forEach((h, i) => setCell(ws1, XLSX.utils.encode_cell({ r: 0, c: i }), h, styleHeader));
+
+  a.barres.forEach((b, idx) => {
+    const row = idx + 1;
+    const alt = idx % 2 === 1;
+    setCell(ws1, XLSX.utils.encode_cell({ r: row, c: 0 }), b.id, alt ? styleCellNumAlt : styleCellNum);
+    setCell(ws1, XLSX.utils.encode_cell({ r: row, c: 1 }), b.section, alt ? styleCellAlt : styleCell);
+    setCell(ws1, XLSX.utils.encode_cell({ r: row, c: 2 }), b.longueur, alt ? styleCellNumAlt : styleCellNum);
+    setCell(ws1, XLSX.utils.encode_cell({ r: row, c: 3 }), b.masseTotale ? Number(b.masseTotale.toFixed(1)) : 0, alt ? styleCellNumAlt : styleCellNum);
+  });
+
+  const totalRowIdx = a.barres.length + 1;
+  setCell(ws1, XLSX.utils.encode_cell({ r: totalRowIdx, c: 0 }), 'TOTAL', styleTotal);
+  setCell(ws1, XLSX.utils.encode_cell({ r: totalRowIdx, c: 1 }), a.barres.length + ' barre' + (a.barres.length > 1 ? 's' : ''), styleTotal);
+  setCell(ws1, XLSX.utils.encode_cell({ r: totalRowIdx, c: 2 }), Number(totalLong.toFixed(2)), styleTotal);
+  setCell(ws1, XLSX.utils.encode_cell({ r: totalRowIdx, c: 3 }), Number(totalMasse.toFixed(1)), styleTotal);
+
+  ws1['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: totalRowIdx, c: 3 } });
+  ws1['!cols'] = [{ wch: 14 }, { wch: 26 }, { wch: 16 }, { wch: 14 }];
+  ws1['!rows'] = [{ hpx: 22 }];
+  ws1['!autofilter'] = { ref: 'A1:D1' };
+  XLSX.utils.book_append_sheet(wb, ws1, 'Détail des barres');
+
+  // ═══════════ FEUILLE 3 — ÉMISSIONS CO₂ ═══════════
+  const g = calculGES(a);
+  const styleGesTitre = { font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1E8449' } }, alignment: { horizontal: 'left', vertical: 'center' } };
+  const styleGesLabel = { font: { sz: 10, color: { rgb: '444444' } }, fill: { fgColor: { rgb: 'F0FDF4' } }, border: borderAll() };
+  const styleGesVal = { font: { bold: true, sz: 11, color: { rgb: '166534' } }, fill: { fgColor: { rgb: 'F0FDF4' } }, border: borderAll(), alignment: { horizontal: 'right' } };
+  const styleGesValNeg = { font: { bold: true, sz: 11, color: { rgb: 'C0392B' } }, fill: { fgColor: { rgb: 'FDECEA' } }, border: borderAll(), alignment: { horizontal: 'right' } };
+  const styleGesNote = { font: { sz: 9, italic: true, color: { rgb: '777777' } } };
+  const styleGesNet = { font: { bold: true, sz: 14, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1E8449' } }, alignment: { horizontal: 'left', vertical: 'center' } };
+  const styleGesNetVal = { font: { bold: true, sz: 14, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1E8449' } }, alignment: { horizontal: 'right', vertical: 'center' } };
+
+  const ws2 = {};
+  setCell(ws2, 'A1', '🌍 ÉMISSIONS CO₂ — Bilan carbone de l\'affaire', styleTitre);
+  setCell(ws2, 'B1', '', styleTitre);
+  let gr = 3;
+  setCell(ws2, 'A' + gr, 'HYPOTHÈSES ET DONNÉES SOURCES', styleGesTitre);
+  setCell(ws2, 'B' + gr, '', styleGesTitre); gr++;
+  const hypRows = [
+    ["Facteur d'émission acier neuf (kg éq. CO₂/kg)", g.FACTEUR_ACIER, 'Base Carbone® ADEME — FDES acier laminé à chaud'],
+    ['Distance chantier → Castillon (km)', Number(g.distance.toFixed(0)), g.distanceEstimee ? 'Estimation par défaut (adresse non géolocalisée)' : 'Calculée automatiquement (itinéraire routier réel)'],
+    ["Facteur d'émission transport (kg éq. CO₂/t.km)", g.FACTEUR_TRANSPORT, 'Base Carbone® ADEME — transport routier de marchandises'],
+    ['Charge moyenne par semi-remorque (kg)', g.CHARGE_UTILE_SEMI, 'Hypothèse DLOcéan — semi-remorque plateau chargé de charpente'],
+  ];
+  hypRows.forEach(([label, val, src]) => {
+    setCell(ws2, 'A' + gr, label, styleGesLabel);
+    setCell(ws2, 'B' + gr, val, styleGesVal);
+    setCell(ws2, 'C' + gr, src, styleGesNote);
+    gr++;
+  });
+  gr++;
+
+  setCell(ws2, 'A' + gr, 'CALCUL DU BILAN — NIVEAU 1 (estimation simplifiée)', styleGesTitre);
+  setCell(ws2, 'B' + gr, '', styleGesTitre);
+  setCell(ws2, 'C' + gr, '', styleGesTitre); gr++;
+  const calcRows = [
+    ['Masse totale réemployée (kg)', Number(g.totalMasse.toFixed(1)), 'Σ masse de chaque barre'],
+    ['Masse totale réemployée (t)', Number((g.totalMasse/1000).toFixed(2)), 'Masse (kg) ÷ 1000'],
+    ['Nombre de semi-remorques nécessaires', g.nbCamions, 'ARRONDI.SUP( Masse (kg) ÷ ' + g.CHARGE_UTILE_SEMI + ' )'],
+    ['Émissions évitées — production acier neuf (kg éq. CO₂)', Number(g.emissionsEvitees.toFixed(0)), 'Masse (kg) × ' + g.FACTEUR_ACIER],
+    ['Émissions induites — transport (kg éq. CO₂)', Number(g.emissionsTransport.toFixed(0)), 'Masse (t) × Distance (km) × ' + g.FACTEUR_TRANSPORT],
+  ];
+  calcRows.forEach(([label, val, formule]) => {
+    setCell(ws2, 'A' + gr, label, styleGesLabel);
+    setCell(ws2, 'B' + gr, val, styleGesVal);
+    setCell(ws2, 'C' + gr, formule, styleGesNote);
+    gr++;
+  });
+  gr++;
+
+  setCell(ws2, 'A' + gr, 'GAIN GES NET', styleGesNet);
+  setCell(ws2, 'B' + gr, Number(g.gainNet.toFixed(0)) + ' kg éq. CO₂', styleGesNetVal);
+  setCell(ws2, 'C' + gr, 'Émissions évitées − Émissions transport', styleGesNote);
+  gr++;
+  setCell(ws2, 'A' + gr, "Taux d'efficacité du réemploi", styleGesLabel);
+  setCell(ws2, 'B' + gr, Number(g.tauxEfficacite.toFixed(1)) + ' %', styleGesVal);
+  gr++;
+  setCell(ws2, 'A' + gr, 'Équivalent km parcourus en voiture thermique évités', styleGesLabel);
+  setCell(ws2, 'B' + gr, Math.round(g.gainNet / 0.12) + ' km', styleGesVal);
+  gr += 2;
+
+  // ═══════════ NIVEAU 2 — DÉPOSE (estimation, hypothèses) ═══════════
+  const styleN2Titre = { font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: 'D97706' } }, alignment: { horizontal: 'left', vertical: 'center' } };
+  const styleN2Label = { font: { sz: 10, color: { rgb: '444444' } }, fill: { fgColor: { rgb: 'FFFBEB' } }, border: borderAll() };
+  const styleN2Val = { font: { bold: true, sz: 11, color: { rgb: '92400E' } }, fill: { fgColor: { rgb: 'FFFBEB' } }, border: borderAll(), alignment: { horizontal: 'right' } };
+  const styleN2Note = { font: { sz: 9, italic: true, color: { rgb: '92400E' } } };
+  const styleN2Net = { font: { bold: true, sz: 14, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: 'D97706' } }, alignment: { horizontal: 'left', vertical: 'center' } };
+  const styleN2NetVal = { font: { bold: true, sz: 14, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: 'D97706' } }, alignment: { horizontal: 'right', vertical: 'center' } };
+
+  setCell(ws2, 'A' + gr, 'NIVEAU 2 — Intégration de la dépose (ESTIMATION — hypothèses à affiner)', styleN2Titre);
+  setCell(ws2, 'B' + gr, '', styleN2Titre);
+  setCell(ws2, 'C' + gr, '', styleN2Titre); gr++;
+
+  const n2HypRows = [
+    ['Engin de dépose', 'Merlo Roto 50.26', 'Télescopique rotatif, capacité 5t, portée 26m'],
+    ['Productivité de dépose (t/h)', g.RATIO_DEPOSE_T_H, 'Hypothèse DLOcéan — à confirmer par mesure terrain'],
+    ['Consommation horaire (L/h de GNR)', g.CONSO_MERLO_L_H, 'Hypothèse — aucune donnée constructeur publique trouvée'],
+    ["Facteur d'émission GNR (kg éq. CO₂/L)", g.FACTEUR_GNR, 'Base Carbone® ADEME — Gazole Non Routier'],
+  ];
+  n2HypRows.forEach(([label, val, src]) => {
+    setCell(ws2, 'A' + gr, label, styleN2Label);
+    setCell(ws2, 'B' + gr, val, styleN2Val);
+    setCell(ws2, 'C' + gr, src, styleN2Note);
+    gr++;
+  });
+  gr++;
+
+  const n2CalcRows = [
+    ['Durée de dépose estimée (h)', Number(g.dureeDeposeH.toFixed(1)), 'Masse (t) ÷ ' + g.RATIO_DEPOSE_T_H + ' t/h'],
+    ['Consommation GNR estimée (L)', Number(g.consoGNR_L.toFixed(0)), 'Durée (h) × ' + g.CONSO_MERLO_L_H + ' L/h'],
+    ['Émissions dépose estimées (kg éq. CO₂)', Number(g.emissionsDepose.toFixed(0)), 'Conso (L) × ' + g.FACTEUR_GNR],
+  ];
+  n2CalcRows.forEach(([label, val, formule]) => {
+    setCell(ws2, 'A' + gr, label, styleN2Label);
+    setCell(ws2, 'B' + gr, val, styleN2Val);
+    setCell(ws2, 'C' + gr, formule, styleN2Note);
+    gr++;
+  });
+  gr++;
+
+  setCell(ws2, 'A' + gr, 'GAIN GES NET — NIVEAU 1 + 2', styleN2Net);
+  setCell(ws2, 'B' + gr, Number(g.gainNetN2.toFixed(0)) + ' kg éq. CO₂', styleN2NetVal);
+  setCell(ws2, 'C' + gr, "Taux d'efficacité : " + g.tauxEfficaciteN2.toFixed(1) + ' %', styleN2NetVal);
+  gr += 2;
+
+  const styleNote2 = { font: { sz: 9, italic: true, color: { rgb: '777777' } }, alignment: { wrapText: true } };
+  setCell(ws2, 'A' + gr, "⚠ Le Niveau 1 (masse + transport) repose sur des facteurs ADEME officiels et fiables. Le Niveau 2 (dépose) repose sur des HYPOTHÈSES posées faute de données constructeur disponibles (consommation horaire notamment) : elles sont jugées raisonnables mais doivent être confirmées. À l'avenir, des mesures réelles seront effectuées sur les chantiers de dépose (carburant consommé, durée, surface en m² déposée) afin d'affiner ces calculs et de se rapprocher de la réalité du terrain.", styleNote2);
+  ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 2 } }, { s: { r: gr - 1, c: 0 }, e: { r: gr - 1, c: 2 } }];
+
+  ws2['!ref'] = 'A1:C' + gr;
+  ws2['!cols'] = [{ wch: 46 }, { wch: 20 }, { wch: 46 }];
+  ws2['!rows'] = []; ws2['!rows'][gr - 1] = { hpx: 60 };
+  XLSX.utils.book_append_sheet(wb, ws2, 'Émissions CO2');
+
+  XLSX.writeFile(wb, `DLO_${a.nom.replace(/[^a-zA-Z0-9]/g,'_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  showToast('✓ Export Excel téléchargé');
+}
+
+function updateHeaderStats() {
+  document.getElementById('stat-affaires').textContent = affaires.length;
+  let totalProfils = 0, totalCo2 = 0;
+  affaires.forEach(a => (a.barres || []).forEach(b => {
+    totalProfils += 1;
+    totalCo2 += (b.masseTotale || 0) * 1.72 / 1000;
+  }));
+  document.getElementById('stat-total').textContent = totalProfils;
+  document.getElementById('stat-co2').textContent = totalCo2.toFixed(1);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+initFamilleGrid();
+renderAffaires();
+updateHeaderStats();
+</script>
+</body>
+</html>
